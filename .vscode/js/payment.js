@@ -41,26 +41,38 @@ document.addEventListener("DOMContentLoaded", () => {
   // render summary
   function renderSummary() {
     const items = pending.cart || [];
+    const groups = {};
+    items.forEach((it) => {
+      const t = it.type || it.category || "Lainnya";
+      if (!groups[t]) groups[t] = [];
+      groups[t].push(it);
+    });
+
     let html = '<div class="order-preview">';
     html += `<h3>Ringkasan Pesanan</h3>`;
-    items.forEach((i) => {
-      html += `<div class="bill-item" style="display:flex;align-items:center;gap:0.8rem;margin-bottom:0.6rem;">
-        ${
-          i.image
-            ? `<img src="${i.image}" alt="${i.name}" style="width:64px;height:48px;object-fit:cover;border-radius:6px;">`
-            : ""
-        }
-        <div style="flex:1">
-          <div style="font-weight:700;color:#ffd700">${i.name}</div>
-          <div style="color:#fff;font-size:0.9rem">${i.quantity} x ${formatIDR(
-        i.price
-      )}</div>
-        </div>
-        <div style="font-weight:700;color:#ffd700">${formatIDR(
-          i.price * i.quantity
-        )}</div>
-      </div>`;
+
+    Object.keys(groups).forEach((type) => {
+      html += `<h4 style="margin-top:0.6rem">${type}</h4>`;
+      groups[type].forEach((i) => {
+        html += `<div class="bill-item" style="display:flex;align-items:center;gap:0.8rem;margin-bottom:0.4rem;">
+          ${
+            i.image
+              ? `<img src="${i.image}" alt="${i.name}" style="width:56px;height:42px;object-fit:cover;border-radius:6px">`
+              : ""
+          }
+          <div style="flex:1">
+            <div style="font-weight:700;color:#ffd700">${i.name}</div>
+            <div style="color:#fff;font-size:0.9rem">${
+              i.quantity
+            } x ${formatIDR(i.price)}</div>
+          </div>
+          <div style="font-weight:700;color:#ffd700">${formatIDR(
+            i.price * i.quantity
+          )}</div>
+        </div>`;
+      });
     });
+
     html += `<div class="bill-divider"></div>`;
     html += `<div style="display:flex;justify-content:space-between;font-weight:800;margin-top:0.8rem"><span>Total</span><span style="color:#ffd700">${formatIDR(
       pending.total
@@ -71,6 +83,16 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   renderSummary();
+
+  // populate main customer inputs if present
+  try {
+    const mainName = document.getElementById("mainCustomerName");
+    const mainPhone = document.getElementById("mainCustomerPhone");
+    const mainNotes = document.getElementById("mainNotes");
+    if (mainName) mainName.value = pending.customer.name || "";
+    if (mainPhone) mainPhone.value = pending.customer.phone || "";
+    if (mainNotes) mainNotes.value = pending.customer.notes || "";
+  } catch (e) {}
 
   // react to cart/pending changes in other tabs or pages
   window.addEventListener("storage", () => {
@@ -103,19 +125,37 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!confirm("Jumlah yang dibayar kurang dari total. Lanjutkan?")) return;
     }
 
+    // capture customer info from main inputs if present
+    const mainNameEl = document.getElementById("mainCustomerName");
+    const mainPhoneEl = document.getElementById("mainCustomerPhone");
+    const mainNotesEl = document.getElementById("mainNotes");
+    if (mainNameEl) pending.customer.name = mainNameEl.value.trim();
+    if (mainPhoneEl) pending.customer.phone = mainPhoneEl.value.trim();
+    if (mainNotesEl) pending.customer.notes = mainNotesEl.value.trim();
+
     const change = paid - pending.total;
 
-    // populate bill modal
+    // populate bill modal (grouped by type)
     const listEl = document.getElementById("paymentBillList");
     listEl.innerHTML = "";
-    pending.cart.forEach((i) => {
-      const row = document.createElement("div");
-      row.className = "bill-item-row";
-      row.innerHTML = `<span>${i.name} x${i.quantity}</span><span>${formatIDR(
-        i.price * i.quantity
-      )}</span>`;
-      listEl.appendChild(row);
+    const items = pending.cart || [];
+    const groups = {};
+    items.forEach((it) => {
+      const t = it.type || it.category || "Lainnya";
+      if (!groups[t]) groups[t] = [];
+      groups[t].push(it);
     });
+
+    let billHtml = "";
+    Object.keys(groups).forEach((type) => {
+      billHtml += `<div class="bill-type-header" style="font-weight:800;margin-top:0.4rem">${type}</div>`;
+      groups[type].forEach((i) => {
+        billHtml += `<div class="bill-item-row"><span>${i.name} x${
+          i.quantity
+        }</span><span>${formatIDR(i.price * i.quantity)}</span></div>`;
+      });
+    });
+    listEl.innerHTML = billHtml;
 
     document.getElementById("paymentBillTotal").textContent = formatIDR(
       pending.total
@@ -171,6 +211,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // --- MENU SHEET / QUICK ADD (open when clicking cart icon in navbar) ---
   const shoppingCartBtn = document.getElementById("shopping-cart");
+  const openMenuBtn = document.getElementById("openMenuSheet");
   const menuSheet = document.getElementById("menuSheet");
   const menuSheetList = document.getElementById("menuSheetList");
   const cartCountBadge = document.getElementById("cartCount");
@@ -183,14 +224,35 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // fallback static list (used immediately)
     MENU_ITEMS_CACHE = [
-      { name: "Kentang Goreng", price: 20000, image: "img/kentang1.jpg" },
-      { name: "Paket Burger 1", price: 65000, image: "img/gambar2.jpg" },
-      { name: "Kentang", price: 25000, image: "img/Kentang.jpg" },
-      { name: "Cocola", price: 15000, image: "img/minuman.jpg" },
+      {
+        name: "Kentang Goreng",
+        price: 20000,
+        image: "img/kentang1.jpg",
+        type: "Makanan",
+      },
+      {
+        name: "Paket Burger 1",
+        price: 65000,
+        image: "img/gambar2.jpg",
+        type: "Makanan",
+      },
+      {
+        name: "Kentang",
+        price: 25000,
+        image: "img/Kentang.jpg",
+        type: "Makanan",
+      },
+      {
+        name: "Cocola",
+        price: 15000,
+        image: "img/minuman.jpg",
+        type: "Minuman",
+      },
       {
         name: "Burger Black Paper Double Cheese",
         price: 35000,
         image: "img/burger1.jpg",
+        type: "Makanan",
       },
     ];
 
@@ -212,6 +274,7 @@ document.addEventListener("DOMContentLoaded", () => {
             c.querySelector("h3");
           const priceEl = c.querySelector(".menu-card-price");
           const imgEl = c.querySelector("img");
+          const actionsEl = c.querySelector(".menu-actions");
           const name = nameEl ? nameEl.textContent.trim() : null;
           let price = null;
           if (priceEl) {
@@ -220,9 +283,12 @@ document.addEventListener("DOMContentLoaded", () => {
             price = raw ? Number(raw) : null;
           }
           const image = imgEl ? imgEl.getAttribute("src") || "" : "";
-          if (name && price) parsed.push({ name, price, image });
+          // try to read type from actions wrapper
+          const type = actionsEl
+            ? actionsEl.getAttribute("data-type") || null
+            : null;
+          if (name && price) parsed.push({ name, price, image, type });
         });
-
         if (parsed.length) {
           MENU_ITEMS_CACHE = parsed;
           // re-render sheet if open
@@ -285,7 +351,22 @@ document.addEventListener("DOMContentLoaded", () => {
         })
       );
     } catch (e) {}
+    // also update pending summary on this page immediately
+    updatePendingFromCartAndRender();
     return cart;
+  }
+
+  function updatePendingFromCartAndRender() {
+    try {
+      const latestCart = loadCartLocal();
+      pending.cart = latestCart;
+      pending.total = (latestCart || []).reduce(
+        (s, i) => s + (Number(i.price) || 0) * (Number(i.quantity) || 0),
+        0
+      );
+      renderSummary();
+      updateCartBadge();
+    } catch (e) {}
   }
 
   function renderMenuSheet() {
@@ -331,6 +412,15 @@ document.addEventListener("DOMContentLoaded", () => {
       e.preventDefault();
       renderMenuSheet();
       menuSheet.classList.add("show");
+    });
+  }
+
+  if (openMenuBtn) {
+    openMenuBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      renderMenuSheet();
+      menuSheet.classList.add("show");
+      if (window.soundManager) window.soundManager.playClickSound();
     });
   }
 

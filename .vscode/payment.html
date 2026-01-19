@@ -73,10 +73,56 @@
       <!-- Quick link to Menu -->
       <div style="display: flex; justify-content: center; margin: 1rem 0">
         <a href="menu.html" class="btn" style="padding: 0.8rem 1rem">🍽️ Menu</a>
+        <button
+          id="openMenuSheet"
+          class="btn"
+          style="margin-left: 0.6rem; padding: 0.8rem 1rem"
+        >
+          ➕ Tambah Pesanan
+        </button>
       </div>
 
       <section style="margin-top: 1.2rem">
-        <div id="pendingSummary"></div>
+        <div
+          style="
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            align-items: flex-start;
+          "
+        >
+          <div style="flex: 1; min-width: 320px">
+            <div id="pendingSummary"></div>
+          </div>
+          <div style="width: 320px">
+            <h4>Data Pemesan</h4>
+            <div style="margin-bottom: 0.6rem">
+              <label for="mainCustomerName">Nama Pemesan</label>
+              <input
+                id="mainCustomerName"
+                class="input-field"
+                placeholder="Nama lengkap"
+              />
+            </div>
+            <div style="margin-bottom: 0.6rem">
+              <label for="mainCustomerPhone">No. Telepon</label>
+              <input
+                id="mainCustomerPhone"
+                class="input-field"
+                placeholder="08xxxxxxxx"
+              />
+            </div>
+            <div style="margin-bottom: 0.6rem">
+              <label for="mainNotes">Catatan (opsional)</label>
+              <textarea
+                id="mainNotes"
+                class="input-field"
+                rows="3"
+                placeholder="Contoh: tanpa bawang..."
+              ></textarea>
+            </div>
+          </div>
+        </div>
 
         <div style="margin-top: 1rem">
           <label for="paidAmountInput">Nominal Bayar (IDR)</label>

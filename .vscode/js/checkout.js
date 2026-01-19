@@ -169,3 +169,113 @@ document.addEventListener("DOMContentLoaded", () => {
   // initial render
   renderCart();
 });
+// js/checkout.js
+
+document.addEventListener("DOMContentLoaded", () => {
+  loadCheckoutItems();
+});
+
+function loadCheckoutItems() {
+  const cart = JSON.parse(localStorage.getItem("myCart")) || [];
+  const container = document.getElementById("checkoutItems");
+  const totalEl = document.getElementById("checkoutTotal");
+
+  if (!container) return; // Stop jika elemen tidak ada
+
+  container.innerHTML = "";
+  let grandTotal = 0;
+
+  if (cart.length === 0) {
+    container.innerHTML =
+      '<p style="text-align:center; color:#fff;">Belum ada pesanan.</p>';
+  } else {
+    cart.forEach((item) => {
+      const subtotal = item.price * item.qty;
+      grandTotal += subtotal;
+
+      container.innerHTML += `
+                <div style="background: rgba(255,255,255,0.05); padding: 1rem; margin-bottom: 0.5rem; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h4 style="color: #ffd700; margin:0;">${item.name}</h4>
+                        <small style="color: #ccc;">${
+                          item.qty
+                        } x IDR ${item.price.toLocaleString()}</small>
+                    </div>
+                    <div style="text-align: right;">
+                        <strong style="color: #fff;">IDR ${subtotal.toLocaleString()}</strong>
+                    </div>
+                </div>
+            `;
+    });
+  }
+
+  if (totalEl) {
+    totalEl.innerText = "IDR " + grandTotal.toLocaleString();
+    // Simpan total ke atribut agar mudah diambil nanti
+    totalEl.setAttribute("data-value", grandTotal);
+  }
+}
+
+// Logika Tombol "Kirim Pesanan" / Bayar
+document.getElementById("sendOrder")?.addEventListener("click", () => {
+  const name = document.getElementById("customerName").value;
+  const phone = document.getElementById("customerPhone").value;
+  const notes = document.getElementById("notes").value;
+  const paidInput = document.getElementById("amountPaid").value;
+  const totalEl = document.getElementById("checkoutTotal");
+  const totalAmount = parseInt(totalEl.getAttribute("data-value") || 0);
+
+  if (!name || totalAmount === 0) {
+    alert("Mohon lengkapi nama dan pastikan keranjang tidak kosong.");
+    return;
+  }
+
+  // Hitung Kembalian (Logic Kasir)
+  const paidAmount = parseInt(paidInput) || 0;
+  const change = paidAmount - totalAmount;
+
+  if (paidAmount < totalAmount) {
+    alert("Uang pembayaran kurang!");
+    return;
+  }
+
+  // Tampilkan Data di Modal Struk (Bill)
+  document.getElementById("billName").innerText = name;
+  document.getElementById("billPhone").innerText = phone;
+  document.getElementById("billNotes").innerText = notes || "-";
+  document.getElementById("billTotal").innerText =
+    "IDR " + totalAmount.toLocaleString();
+  document.getElementById("billPaid").innerText =
+    "IDR " + paidAmount.toLocaleString();
+  document.getElementById("billChange").innerText =
+    "IDR " + change.toLocaleString();
+
+  // Tampilkan rincian item di struk
+  const billList = document.getElementById("billList");
+  const cart = JSON.parse(localStorage.getItem("myCart")) || [];
+  billList.innerHTML = "";
+  cart.forEach((item) => {
+    billList.innerHTML += `
+            <div class="bill-item-small">
+                <span>${item.qty}x ${item.name}</span>
+                <span>${(item.price * item.qty).toLocaleString()}</span>
+            </div>
+        `;
+  });
+
+  // Tampilkan Waktu
+  const now = new Date();
+  document.getElementById("billTime").innerText = now.toLocaleString("id-ID");
+
+  // Buka Modal
+  document.getElementById("orderBillModal").classList.add("show");
+
+  // Opsional: Reset Cart setelah berhasil
+  // localStorage.removeItem('myCart');
+});
+
+// Tutup Modal
+document.getElementById("closeBillBtn")?.addEventListener("click", () => {
+  document.getElementById("orderBillModal").classList.remove("show");
+  window.location.href = "index.html"; // Kembali ke home setelah selesai
+});
