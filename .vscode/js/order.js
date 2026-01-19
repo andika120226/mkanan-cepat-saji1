@@ -16,12 +16,27 @@ class OrderManager {
     if (saved) {
       this.cart = JSON.parse(saved);
       this.updateCartDisplay();
+      this.updateMenuQuantities();
     }
   }
 
   saveCart() {
     localStorage.setItem("cart", JSON.stringify(this.cart));
     this.updateCartDisplay();
+    this.updateMenuQuantities();
+  }
+
+  updateMenuQuantities() {
+    try {
+      const qtyEls = document.querySelectorAll(".menu-qty");
+      qtyEls.forEach((el) => {
+        const name = el.getAttribute("data-name");
+        const found = this.cart.find((c) => c.name === name);
+        el.textContent = found ? found.quantity : 0;
+      });
+    } catch (e) {
+      // ignore if markup not present on page
+    }
   }
 
   initEventListeners() {
@@ -32,7 +47,11 @@ class OrderManager {
         e.stopPropagation();
         const name = btn.getAttribute("data-name");
         const price = btn.getAttribute("data-price");
-        this.addToCart(name, price);
+        // try to capture image from the card if available
+        const card = btn.closest(".menu-card");
+        const imgEl = card ? card.querySelector("img") : null;
+        const imgSrc = imgEl ? imgEl.getAttribute("src") : "";
+        this.addToCart(name, price, imgSrc);
         if (soundManager) soundManager.playClickSound();
         // Navigate user to dedicated order page so they can review/add more items
         try {
@@ -42,6 +61,76 @@ class OrderManager {
           console.warn("Navigation to order page failed", err);
         }
       });
+    });
+
+    // Per-card menu controls: plus/minus/add
+    const menuCards = document.querySelectorAll(".menu-card");
+    menuCards.forEach((card) => {
+      const name =
+        (card.querySelector(".menu-card-title") || {}).textContent || "";
+      const priceAttr = card.querySelector(".menu-actions")
+        ? card.querySelector(".menu-actions").getAttribute("data-price")
+        : null;
+      const imgEl = card.querySelector("img");
+      const imgSrc = imgEl ? imgEl.getAttribute("src") : "";
+
+      const incBtn = card.querySelector(".menu-inc");
+      const decBtn = card.querySelector(".menu-dec");
+      const addBtn = card.querySelector(".menu-add");
+      const qtyDisplay = card.querySelector(".menu-qty");
+
+      if (incBtn) {
+        incBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          this.addToCart(
+            name,
+            priceAttr ||
+              (card.querySelector(".menu-card-price")
+                ? card
+                    .querySelector(".menu-card-price")
+                    .textContent.replace(/[^0-9]/g, "")
+                : 0),
+            imgSrc
+          );
+          if (qtyDisplay)
+            qtyDisplay.textContent = Number(qtyDisplay.textContent || 0) + 1;
+          if (soundManager) soundManager.playClickSound();
+        });
+      }
+
+      if (decBtn) {
+        decBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          // find item in cart
+          const found = this.cart.find((c) => c.name === name);
+          if (found) {
+            this.updateItemQuantity(found.id, found.quantity - 1);
+            if (qtyDisplay)
+              qtyDisplay.textContent = Math.max(0, found.quantity - 1);
+          }
+          if (soundManager) soundManager.playClickSound();
+        });
+      }
+
+      if (addBtn) {
+        addBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          this.addToCart(
+            name,
+            priceAttr ||
+              (card.querySelector(".menu-card-price")
+                ? card
+                    .querySelector(".menu-card-price")
+                    .textContent.replace(/[^0-9]/g, "")
+                : 0),
+            imgSrc
+          );
+          // update qty display from cart
+          const found = this.cart.find((c) => c.name === name);
+          if (qtyDisplay) qtyDisplay.textContent = found ? found.quantity : 1;
+          if (soundManager) soundManager.playClickSound();
+        });
+      }
     });
 
     // Modal close buttons
@@ -135,9 +224,17 @@ class OrderManager {
         }
       });
     }
+
+    // listen for storage changes (update UI when other tabs/scripts modify cart)
+    window.addEventListener("storage", (e) => {
+      if (e.key === "cart") {
+        this.loadCart();
+        this.updateMenuQuantities();
+      }
+    });
   }
 
-  addToCart(name, price) {
+  addToCart(name, price, image) {
     const existingItem = this.cart.find((item) => item.name === name);
 
     if (existingItem) {
@@ -148,6 +245,7 @@ class OrderManager {
         name: name,
         price: parseInt(price),
         quantity: 1,
+        image: image || "",
       });
     }
 
@@ -234,6 +332,11 @@ class OrderManager {
       html += `
         <div class="cart-item">
           <div class="item-details">
+            ${
+              item.image
+                ? `<img src="${item.image}" alt="${item.name}" class="checkout-item-img">`
+                : ""
+            }
             <h4>${item.name}</h4>
             <p class="item-price">IDR ${item.price.toLocaleString("id-ID")}</p>
           </div>

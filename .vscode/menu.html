@@ -48,58 +48,134 @@
         nikmat. Semua dibuat fresh setiap hari untuk kepuasan Anda!
       </p>
 
+      <!-- Quick link to Payment -->
+      <div style="display: flex; justify-content: center; margin: 1rem 0">
+        <a href="payment.html" class="btn" style="padding: 0.8rem 1rem"
+          >💳 Pembayaran</a
+        >
+      </div>
+
       <div class="row cards">
         <div class="menu-card card">
           <img src="img/kentang1.jpg" alt="Kentang" class="menu-card-img" />
           <h3 class="menu-card-title">Kentang Goreng</h3>
           <p class="menu-card-price">IDR 20000</p>
-          <button
-            class="btn-order"
+          <div
+            class="menu-actions"
             data-name="Kentang Goreng"
             data-price="20000"
           >
-            🛒 Pesan
-          </button>
+            <div class="qty-control-inline">
+              <button class="menu-dec qty-btn-sm" data-name="Kentang Goreng">
+                -
+              </button>
+              <span class="menu-qty" data-name="Kentang Goreng">0</span>
+              <button class="menu-inc qty-btn-sm" data-name="Kentang Goreng">
+                +
+              </button>
+            </div>
+            <button
+              class="menu-add btn"
+              data-name="Kentang Goreng"
+              data-price="20000"
+            >
+              ➕ TAMBAH
+            </button>
+          </div>
         </div>
         <div class="menu-card card">
           <img src="img/gambar2.jpg" alt="Paket Burger" class="menu-card-img" />
           <h3 class="menu-card-title">Paket Burger 1</h3>
           <p class="menu-card-price">IDR 65000</p>
-          <button
-            class="btn-order"
+          <div
+            class="menu-actions"
             data-name="Paket Burger 1"
             data-price="65000"
           >
-            🛒 Pesan
-          </button>
+            <div class="qty-control-inline">
+              <button class="menu-dec qty-btn-sm" data-name="Paket Burger 1">
+                -
+              </button>
+              <span class="menu-qty" data-name="Paket Burger 1">0</span>
+              <button class="menu-inc qty-btn-sm" data-name="Paket Burger 1">
+                +
+              </button>
+            </div>
+            <button
+              class="menu-add btn"
+              data-name="Paket Burger 1"
+              data-price="65000"
+            >
+              ➕ TAMBAH
+            </button>
+          </div>
         </div>
         <div class="menu-card card">
           <img src="img/Kentang.jpg" alt="Kentang" class="menu-card-img" />
           <h3 class="menu-card-title">Kentang</h3>
           <p class="menu-card-price">IDR 25000</p>
-          <button class="btn-order" data-name="Kentang" data-price="25000">
-            🛒 Pesan
-          </button>
+          <div class="menu-actions" data-name="Kentang" data-price="25000">
+            <div class="qty-control-inline">
+              <button class="menu-dec qty-btn-sm" data-name="Kentang">-</button>
+              <span class="menu-qty" data-name="Kentang">0</span>
+              <button class="menu-inc qty-btn-sm" data-name="Kentang">+</button>
+            </div>
+            <button class="menu-add btn" data-name="Kentang" data-price="25000">
+              ➕ TAMBAH
+            </button>
+          </div>
         </div>
         <div class="menu-card card">
           <img src="img/minuman.jpg" alt="Minuman" class="menu-card-img" />
           <h3 class="menu-card-title">Cocola</h3>
           <p class="menu-card-price">IDR 15000</p>
-          <button class="btn-order" data-name="Cocola" data-price="15000">
-            🛒 Pesan
-          </button>
+          <div class="menu-actions" data-name="Cocola" data-price="15000">
+            <div class="qty-control-inline">
+              <button class="menu-dec qty-btn-sm" data-name="Cocola">-</button>
+              <span class="menu-qty" data-name="Cocola">0</span>
+              <button class="menu-inc qty-btn-sm" data-name="Cocola">+</button>
+            </div>
+            <button class="menu-add btn" data-name="Cocola" data-price="15000">
+              ➕ TAMBAH
+            </button>
+          </div>
         </div>
         <div class="menu-card card">
           <img src="img/burger1.jpg" alt="Burger" class="menu-card-img" />
           <h3 class="menu-card-title">Burger Black Paper Double Cheese</h3>
           <p class="menu-card-price">IDR 35000</p>
-          <button
-            class="btn-order"
+          <div
+            class="menu-actions"
             data-name="Burger Black Paper Double Cheese"
             data-price="35000"
           >
-            🛒 Pesan
-          </button>
+            <div class="qty-control-inline">
+              <button
+                class="menu-dec qty-btn-sm"
+                data-name="Burger Black Paper Double Cheese"
+              >
+                -
+              </button>
+              <span
+                class="menu-qty"
+                data-name="Burger Black Paper Double Cheese"
+                >0</span
+              >
+              <button
+                class="menu-inc qty-btn-sm"
+                data-name="Burger Black Paper Double Cheese"
+              >
+                +
+              </button>
+            </div>
+            <button
+              class="menu-add btn"
+              data-name="Burger Black Paper Double Cheese"
+              data-price="35000"
+            >
+              ➕ TAMBAH
+            </button>
+          </div>
         </div>
       </div>
     </section>

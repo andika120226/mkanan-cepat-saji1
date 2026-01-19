@@ -1,11 +1,7 @@
-// checkout.js - renders cart on dedicated order page, handles payment and bill
+// checkout.js - renders cart on dedicated order page, handles payment step
 document.addEventListener("DOMContentLoaded", () => {
   const checkoutItemsEl = document.getElementById("checkoutItems");
   const checkoutTotalEl = document.getElementById("checkoutTotal");
-  const amountPaidEl = document.getElementById("amountPaid");
-  const paidAmountEl = document.getElementById("paidAmount");
-  const changeAmountEl = document.getElementById("changeAmount");
-  const paymentInfoEl = document.getElementById("paymentInfo");
 
   function loadCart() {
     const raw = localStorage.getItem("cart");
@@ -22,6 +18,17 @@ document.addEventListener("DOMContentLoaded", () => {
     renderCart();
   }
 
+  function getImageForName(name) {
+    const map = {
+      "Kentang Goreng": "img/kentang1.jpg",
+      "Paket Burger 1": "img/gambar2.jpg",
+      Kentang: "img/Kentang.jpg",
+      Cocola: "img/minuman.jpg",
+      "Burger Black Paper Double Cheese": "img/burger1.jpg",
+    };
+    return map[name] || "";
+  }
+
   function renderCart() {
     const cart = loadCart();
     checkoutItemsEl.innerHTML = "";
@@ -29,7 +36,6 @@ document.addEventListener("DOMContentLoaded", () => {
       checkoutItemsEl.innerHTML =
         '<p class="empty-message">Keranjang kosong. Kembali ke <a href="menu.html">Menu</a></p>';
       checkoutTotalEl.textContent = "IDR 0";
-      paymentInfoEl.style.display = "none";
       return;
     }
 
@@ -40,8 +46,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const itemEl = document.createElement("div");
       itemEl.className = "cart-item";
+      const imgSrc = item.image || getImageForName(item.name) || "";
       itemEl.innerHTML = `
         <div class="item-details">
+          ${
+            imgSrc
+              ? `<img src="${imgSrc}" alt="${item.name}" class="checkout-item-img">`
+              : ""
+          }
           <h4>${item.name}</h4>
           <p class="item-price">IDR ${item.price.toLocaleString("id-ID")}</p>
         </div>
@@ -66,26 +78,28 @@ document.addEventListener("DOMContentLoaded", () => {
     checkoutTotalEl.textContent = `IDR ${total.toLocaleString("id-ID")}`;
   }
 
-  // delegate clicks
+  // delegate clicks for qty and remove
   checkoutItemsEl.addEventListener("click", (e) => {
-    const cart = loadCart();
     const btn = e.target.closest("button");
     if (!btn) return;
     const id = Number(btn.getAttribute("data-id"));
     const op = btn.getAttribute("data-op");
+    const cart = loadCart();
 
     if (btn.classList.contains("btn-remove")) {
       const updated = cart.filter((i) => i.id !== id);
       saveCart(updated);
-      if (soundManager) soundManager.playClickSound();
+      if (window.soundManager) window.soundManager.playClickSound();
       return;
     }
 
     if (op === "inc") {
       const found = cart.find((i) => i.id === id);
-      if (found) found.quantity += 1;
-      saveCart(cart);
-      if (soundManager) soundManager.playClickSound();
+      if (found) {
+        found.quantity += 1;
+        saveCart(cart);
+      }
+      if (window.soundManager) window.soundManager.playClickSound();
       return;
     }
 
@@ -94,127 +108,63 @@ document.addEventListener("DOMContentLoaded", () => {
       if (found) {
         found.quantity = Math.max(0, found.quantity - 1);
         if (found.quantity === 0) {
-          // remove
           const updated = cart.filter((i) => i.id !== id);
           saveCart(updated);
         } else {
           saveCart(cart);
         }
-        if (soundManager) soundManager.playClickSound();
       }
+      if (window.soundManager) window.soundManager.playClickSound();
       return;
     }
   });
 
   // clear cart page
-  document.getElementById("clearCartPage").addEventListener("click", () => {
-    if (confirm("Hapus semua item dari keranjang?")) {
-      localStorage.removeItem("cart");
-      renderCart();
-      if (soundManager) soundManager.playClickSound();
-    }
-  });
-
-  // send order
-  document.getElementById("sendOrder").addEventListener("click", () => {
-    const cart = loadCart();
-    if (!cart || cart.length === 0) {
-      alert("Keranjang kosong");
-      return;
-    }
-
-    const name = document.getElementById("customerName").value.trim();
-    const phone = document.getElementById("customerPhone").value.trim();
-    const notes = document.getElementById("notes").value.trim();
-    const amountPaid = Number(document.getElementById("amountPaid").value) || 0;
-
-    if (!name) {
-      alert("Masukkan nama pemesan");
-      return;
-    }
-    if (!phone) {
-      alert("Masukkan nomor telepon");
-      return;
-    }
-
-    // compute total
-    let total = 0;
-    cart.forEach((i) => (total += i.price * i.quantity));
-
-    // compute change
-    const change = amountPaid - total;
-
-    // prepare bill
-    const billListEl = document.getElementById("billList");
-    billListEl.innerHTML = "";
-    cart.forEach((i) => {
-      const row = document.createElement("div");
-      row.className = "bill-item-row";
-      row.innerHTML = `<span>${i.name} x${i.quantity}</span><span>IDR ${(
-        i.price * i.quantity
-      ).toLocaleString("id-ID")}</span>`;
-      billListEl.appendChild(row);
+  const clearBtn = document.getElementById("clearCartPage");
+  if (clearBtn) {
+    clearBtn.addEventListener("click", () => {
+      if (confirm("Hapus semua item dari keranjang?")) {
+        localStorage.removeItem("cart");
+        renderCart();
+        if (window.soundManager) window.soundManager.playClickSound();
+      }
     });
+  }
 
-    document.getElementById(
-      "billTotal"
-    ).textContent = `IDR ${total.toLocaleString("id-ID")}`;
-    document.getElementById(
-      "billPaid"
-    ).textContent = `IDR ${amountPaid.toLocaleString("id-ID")}`;
-    document.getElementById("billChange").textContent = `IDR ${Math.max(
-      0,
-      change
-    ).toLocaleString("id-ID")}`;
+  // send order: save pending order and redirect to payment page
+  const sendBtn = document.getElementById("sendOrder");
+  if (sendBtn) {
+    sendBtn.addEventListener("click", () => {
+      const cart = loadCart();
+      if (!cart || cart.length === 0) {
+        alert("Keranjang kosong");
+        return;
+      }
+      const name = document.getElementById("customerName").value.trim();
+      const phone = document.getElementById("customerPhone").value.trim();
+      const notes = document.getElementById("notes").value.trim();
+      if (!name) {
+        alert("Masukkan nama pemesan");
+        return;
+      }
+      if (!phone) {
+        alert("Masukkan nomor telepon");
+        return;
+      }
+      const total = cart.reduce((s, i) => s + i.price * i.quantity, 0);
+      const pending = {
+        cart,
+        customer: { name, phone, notes },
+        total,
+        createdAt: new Date().toISOString(),
+      };
+      localStorage.setItem("pendingOrder", JSON.stringify(pending));
+      window.location.href = "payment.html";
+    });
+  }
 
-    document.getElementById("billName").textContent = name;
-    document.getElementById("billPhone").textContent = phone;
-    document.getElementById("billNotes").textContent = notes || "-";
-
-    const now = new Date();
-    document.getElementById("billTime").textContent =
-      now.toLocaleString("id-ID");
-
-    // show paid info on page
-    paymentInfoEl.style.display = "block";
-    paidAmountEl.textContent = `IDR ${amountPaid.toLocaleString("id-ID")}`;
-    changeAmountEl.textContent = `IDR ${Math.max(0, change).toLocaleString(
-      "id-ID"
-    )}`;
-
-    // show modal
-    document.getElementById("orderBillModal").classList.add("show");
-
-    if (soundManager) soundManager.playSuccessSound();
-  });
-
-  // close bill modal
-  document.getElementById("closeBillModal").addEventListener("click", () => {
-    document.getElementById("orderBillModal").classList.remove("show");
-  });
-  document.getElementById("closeBillBtn").addEventListener("click", () => {
-    document.getElementById("orderBillModal").classList.remove("show");
-    // clear cart after closing so order is considered sent
-    localStorage.removeItem("cart");
-    renderCart();
-  });
-
-  // print bill
-  document.getElementById("printBillBtn").addEventListener("click", () => {
-    const popup = window.open("", "_blank");
-    const billHtml = document.querySelector(".bill-result").outerHTML;
-    popup.document.write(
-      `<html><head><title>Bill</title></head><body>${billHtml}</body></html>`
-    );
-    popup.document.close();
-    popup.print();
-    if (soundManager) soundManager.playSuccessSound();
-  });
-
-  // live update total when cart changes elsewhere
-  window.addEventListener("storage", () => {
-    renderCart();
-  });
+  // listen for storage changes
+  window.addEventListener("storage", () => renderCart());
 
   // initial render
   renderCart();

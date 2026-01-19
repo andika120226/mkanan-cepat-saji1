@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Pembayaran - Makanan Cepat Saji</title>
+
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/custom.css" />
+    <script src="https://unpkg.com/feather-icons"></script>
+  </head>
+  <body>
+    <nav class="navbar">
+      <a href="index.html" class="navbar-logo"
+        >makanan <span> cepat saji</span></a
+      >
+      <div class="navbar-nav">
+        <a href="index.html">Home</a>
+        <a href="menu.html">Menu</a>
+        <a href="payment.html">Pembayaran</a>
+      </div>
+
+      <div class="navbar-extra">
+        <a href="#" id="search"><i data-feather="search"></i></a>
+        <a href="#" id="shopping-cart" class="cart-icon-wrapper">
+          <i data-feather="shopping-cart"></i>
+          <span id="cartCount" class="cart-badge"></span>
+        </a>
+        <a href="#" id="hamburger-menu"><i data-feather="menu"></i></a>
+      </div>
+    </nav>
+
+    <!-- Menu Sheet Modal (shows menu items to add to cart) -->
+    <div id="menuSheet" class="modal">
+      <div class="modal-content" style="max-width: 760px; padding: 1rem">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
+          <h2>📜 Tambah Menu</h2>
+          <button
+            class="close"
+            onclick="document.getElementById('menuSheet').classList.remove('show')"
+          >
+            &times;
+          </button>
+        </div>
+
+        <div
+          id="menuSheetList"
+          style="
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 0.8rem;
+            margin-top: 1rem;
+          "
+        >
+          <!-- Menu items injected by JS -->
+        </div>
+      </div>
+    </div>
+
+    <main class="container" style="padding: 2rem 1rem">
+      <h1 style="color: #ffd700">Pembayaran</h1>
+      <p>
+        Konfirmasi nominal pembayaran pelanggan di halaman ini untuk
+        menyelesaikan pesanan.
+      </p>
+
+      <!-- Quick link to Menu -->
+      <div style="display: flex; justify-content: center; margin: 1rem 0">
+        <a href="menu.html" class="btn" style="padding: 0.8rem 1rem">🍽️ Menu</a>
+      </div>
+
+      <section style="margin-top: 1.2rem">
+        <div id="pendingSummary"></div>
+
+        <div style="margin-top: 1rem">
+          <label for="paidAmountInput">Nominal Bayar (IDR)</label>
+          <input
+            id="paidAmountInput"
+            class="input-field"
+            type="number"
+            min="0"
+            placeholder="Masukkan jumlah yang dibayar pelanggan"
+          />
+        </div>
+
+        <div style="display: flex; gap: 0.8rem; margin-top: 1rem">
+          <button id="confirmPayment" class="btn">
+            ✅ Konfirmasi Pembayaran
+          </button>
+          <a href="order.html" class="btn">⬅️ Kembali</a>
+        </div>
+      </section>
+
+      <!-- Cart Sidebar Modal -->
+      <div id="cartModal" class="modal">
+        <div class="cart-content">
+          <div class="cart-header">
+            <h2>🛒 KERANJANG PESANAN</h2>
+            <span
+              class="close"
+              onclick="document.getElementById('cartModal').classList.remove('show')"
+              >&times;</span
+            >
+          </div>
+
+          <div class="cart-body">
+            <div id="emptyCart" class="empty-state">
+              <p class="empty-message">Keranjang kosong</p>
+              <p class="empty-subtext">Pilih menu untuk memulai pesanan Anda</p>
+            </div>
+            <div id="cartItemsList" class="cart-items-list"></div>
+          </div>
+
+          <div id="checkoutSection" class="cart-checkout">
+            <div class="cart-summary">
+              <div class="summary-item">
+                <span>Total Harga:</span>
+                <span id="totalPrice">IDR 0</span>
+              </div>
+            </div>
+
+            <form class="checkout-form">
+              <div class="form-group">
+                <label>Nama Lengkap</label>
+                <input
+                  type="text"
+                  id="customerName"
+                  placeholder="Masukkan nama Anda"
+                  class="input-field"
+                />
+              </div>
+
+              <div class="form-group">
+                <label>No. Telepon</label>
+                <input
+                  type="tel"
+                  id="customerPhone"
+                  placeholder="Masukkan no. telepon Anda"
+                  class="input-field"
+                />
+              </div>
+
+              <div class="form-group">
+                <label>Catatan Tambahan</label>
+                <textarea
+                  id="notes"
+                  placeholder="Tambahkan catatan khusus (opsional)"
+                  class="input-field"
+                  rows="3"
+                ></textarea>
+              </div>
+
+              <div class="button-group">
+                <button type="button" id="submitOrder" class="btn btn-submit">
+                  ✅ Lanjutkan Pembayaran
+                </button>
+                <button type="button" id="clearCart" class="btn btn-clear">
+                  🗑️ Hapus Semua
+                </button>
+              </div>
+              <div style="margin-top: 1rem; text-align: center">
+                <a href="menu.html" class="btn">➕ Tambah Menu Lain</a>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bill Modal -->
+      <div id="paymentBillModal" class="modal">
+        <div class="modal-content bill-modal-content">
+          <span class="close" id="closePaymentBill">&times;</span>
+          <h2>📋 STRUK PEMBAYARAN</h2>
+          <div class="bill-result" id="paymentBillResult">
+            <div class="bill-header">
+              <h4>🍔 MAKANAN CEPAT SAJI 🍔</h4>
+              <p class="timestamp" id="paymentBillTime"></p>
+            </div>
+
+            <div class="bill-items">
+              <h4 class="bill-items-title">Rincian Pesanan</h4>
+              <div id="paymentBillList"></div>
+              <div class="bill-divider"></div>
+              <div class="bill-item bill-total">
+                <span>TOTAL PEMBAYARAN:</span>
+                <span id="paymentBillTotal">IDR 0</span>
+              </div>
+              <div
+                style="
+                  margin-top: 0.6rem;
+                  display: flex;
+                  justify-content: space-between;
+                "
+              >
+                <span>Dibayar:</span><span id="paymentBillPaid">IDR 0</span>
+              </div>
+              <div
+                style="
+                  margin-top: 0.2rem;
+                  display: flex;
+                  justify-content: space-between;
+                "
+              >
+                <span>Kembalian:</span><span id="paymentBillChange">IDR 0</span>
+              </div>
+            </div>
+
+            <div class="bill-info">
+              <h4>Data Pemesan</h4>
+              <div class="bill-item-small">
+                <span>Nama:</span><span id="paymentBillName">-</span>
+              </div>
+              <div class="bill-item-small">
+                <span>No. Telepon:</span><span id="paymentBillPhone">-</span>
+              </div>
+              <div class="bill-item-small">
+                <span>Catatan:</span><span id="paymentBillNotes">-</span>
+              </div>
+            </div>
+
+            <div class="bill-actions">
+              <button id="printPaymentBill" class="btn btn-print">
+                🖨️ Cetak
+              </button>
+              <button id="closePaymentComplete" class="btn btn-close">
+                ❌ Selesai
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer style="text-align: center; padding: 2rem 0">
+      Created by CarliAndika | &copy; 2025
+    </footer>
+
+    <script>
+      feather.replace();
+    </script>
+    <script src="js/sound-manager.js"></script>
+    <script src="js/order.js"></script>
+    <script src="js/script.js"></script>
+    <script src="js/payment.js"></script>
+  </body>
+</html>
